@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "evalkeeper",
+  "description": "evalkeeper: evaluate, benchmark, improve and prune Claude Code skills and subagents.",
+  "owner": { "name": "Mohammad Masud" },
+  "plugins": [
+    {
+      "name": "evalkeeper",
+      "description": "Evaluate, benchmark, improve and prune your Claude Code skills and subagents from inside Claude Code.",
+      "source": "./",
+      "category": "development",
+      "homepage": "https://github.com/MohammadMasud/evalkeeper"
+    }
+  ]
+}

@@ -11,6 +11,34 @@ Teams pile up Claude Code skills, subagents and prompts, and nobody knows which 
 
 It works with **Claude Code** skills and subagents out of the box, and with **any CLI agent** (Codex, Gemini CLI, Aider, your own) through a command adapter. No dependencies: just Node 24.
 
+## Two ways to use it
+
+| | **Claude Code plugin** | **Command-line tool** |
+|---|---|---|
+| You work | inside Claude Code, in plain words: `/evalkeeper:eval-setup`, `/evalkeeper:eval-run`... | in a terminal or CI: `evalkeeper run`, `evalkeeper gate`... |
+| Claude does | writes eval cases with you, explains failures, writes improved skills with you, reviews pruning suggestions, asks before every run | nothing: you write cases, read results and decide |
+| Measuring | the same engine: isolated runs, ablation, statistics | the same engine |
+| Best for | setting up, investigating, improving | CI gates, scheduled benchmarks, scripting, non-Claude agents |
+
+Both read and write the same `evals/` files, so a team can set up and improve with the plugin and gate pull requests with the CLI.
+
+### The plugin
+
+```
+/plugin install evalkeeper --marketplace MohammadMasud/evalkeeper
+```
+
+(On older Claude Code: `/plugin marketplace add MohammadMasud/evalkeeper`, then `/plugin install evalkeeper@evalkeeper`.) Needs Node 22.18 or later on the machine.
+
+| Skill | What Claude does |
+|---|---|
+| `/evalkeeper:eval-setup [name]` | reads your skills, works out what each one adds, writes `evals/<name>.eval.json` with you, validates it, and offers a first run |
+| `/evalkeeper:eval-run [names]` | sizes the run, asks, runs it, explains the scores and failures, compares with the last run or the baseline |
+| `/evalkeeper:eval-prune` | lint, real usage, then the with/without measurement; explains each verdict and archives only what you agree to |
+| `/evalkeeper:eval-improve <name>` | finds why a skill fails (with the `eval-analyst` subagent reading the run logs), writes a better version with you, has the engine measure it, and applies it only if it wins |
+
+Claude also picks these skills up when you ask in plain words, such as "are my skills still pulling their weight?". Numbers always come from the engine: the skills tell Claude never to compute or round scores itself.
+
 ## Proof: a real run
 
 On [`examples/demo-project`](examples/demo-project/) (two skills, a subagent, and a coding-agent benchmark), with Claude Code on Haiku, every case 3 times, each task case also run with the skill removed:
@@ -34,7 +62,7 @@ todo-finder: raises the task pass rate from 33% to 100% (within chance: add repe
 
 Benchmarking the agent itself on two small coding tasks, Haiku against Sonnet: both passed 4 of 4, and `compare` shows the trade-off that's left, `$0.0036 per trial, 13s → $0.05 per trial, 11s`. The recorded history and an HTML report from these runs are in [`examples/demo-project/evals/history.jsonl`](examples/demo-project/evals/history.jsonl) and [`docs/demo-report.html`](docs/demo-report.html).
 
-## Quick start
+## Quick start (command line)
 
 ```sh
 git clone https://github.com/MohammadMasud/evalkeeper && cd evalkeeper && npm link   # puts `evalkeeper` on your PATH
@@ -90,7 +118,7 @@ Each case runs in a fresh temporary git repo, `repeats` times (models vary; one 
 | `list` | skills, subagents and agents, with eval coverage and latest score |
 | `lint` | no model: missing or vague descriptions, references to files that no longer exist, overlapping skills, missing evals, suites for deleted skills |
 | `draft <name>` | the model drafts an eval suite for a skill |
-| `run` | run suites. `--subject`, `--case`, `--tag`, `--repeats`, `--agent`, `--model`, `--ablation`, `--max-cost`, `--record`, `--label` |
+| `run` | run suites. `--subject`, `--case`, `--tag`, `--repeats`, `--agent`, `--model`, `--ablation`, `--max-cost`, `--record`, `--label`, `--dry-run` |
 | `show [run]` | a run's scores, 95% ranges and failures |
 | `compare [a] [b]` | two runs (default: the last two), or `--baseline`; says what is more than chance |
 | `baseline [run]` | save the committed reference (`evals/baseline.json`) |
@@ -98,7 +126,7 @@ Each case runs in a fresh temporary git repo, `repeats` times (models vary; one 
 | `history` / `report` | the trend from `evals/history.jsonl`; `report` writes a self-contained HTML page with charts |
 | `usage` | how often each skill and subagent was really used in Claude Code sessions in this project |
 | `prune` | ablation run, then KEEP / FIX / PRUNE / WRITE EVALS per skill. `--apply` archives (reversible with `restore`) |
-| `improve <name>` | propose, test and keep a better version only if it wins. `--rounds`, `--apply` |
+| `improve <name>` | propose, test and keep a better version only if it wins. `--rounds`, `--apply`, `--candidate <file>` to test your own version |
 
 Every command takes `--root <dir>`, `--config <file>` and `--json`.
 
@@ -156,7 +184,7 @@ Run the same suites on another agent or model with `--agent` / `--model`, record
 
 ## Status and limits
 
-Early. 27 automated tests (with a scripted fake agent, no model) cover every command, the statistics, the adapters and the pruning and improvement logic. The results at the top come from real Claude Code runs. Known limits, and every assumption made: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
+Early. 33 automated tests (with a scripted fake agent, no model) cover every command, the statistics, the adapters, the pruning and improvement logic, and the plugin (its manifest, and that every command and flag its skills use exists in the engine). The plugin was also run for real in Claude Code: it sized a run, asked first, ran it and explained the results. The results at the top come from real Claude Code runs. Known limits, and every assumption made: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
 
 ## License
 

@@ -1,0 +1,10 @@
+{
+  "name": "evalkeeper",
+  "description": "Evaluate, benchmark, improve and prune your Claude Code skills and subagents from inside Claude Code: write eval cases with Claude, measure with and without each skill, and keep only what measurably helps.",
+  "version": "0.1.0",
+  "author": { "name": "Mohammad Masud" },
+  "homepage": "https://github.com/MohammadMasud/evalkeeper",
+  "repository": "https://github.com/MohammadMasud/evalkeeper",
+  "license": "MIT",
+  "keywords": ["evals", "skills", "subagents", "benchmark", "pruning"]
+}

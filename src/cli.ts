@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // evalkeeper: evaluate, benchmark, improve and prune the agents and skills in any project.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { makeAgent } from './agents/index.ts';
@@ -11,7 +11,7 @@ import { applyCandidate, decide, definitionFile, draftPrompt, failureNotes, prop
 import { lint } from './lint.ts';
 import { analyze, archive, formatPrune, restore } from './prune.ts';
 import { htmlReport, markdownSummary } from './report.ts';
-import { runSuites } from './runner.ts';
+import { planJobs, runSuites } from './runner.ts';
 import { loadBaseline, loadHistory, loadRun, recordHistory, resolveRun, saveBaseline, summarize } from './store.ts';
 import { loadSuites, parseSuite } from './suite.ts';
 import type { Suite } from './types.ts';
@@ -29,6 +29,7 @@ Setup
 Measure
   run                        run the eval suites   [--subject a,b] [--case id] [--tag t] [--repeats n]
                              [--agent name] [--model m] [--ablation] [--max-cost usd] [--record] [--label text] [--keep]
+                             [--dry-run: say how many agent runs it would take, run nothing]
   show [run]                 a run's scores and failures
   compare [before] [after]   two runs, with what is more than chance   [--baseline: latest run vs the baseline]
   baseline [run]             save a run as the committed baseline (evals/baseline.json)
@@ -38,9 +39,10 @@ Measure
 
 Maintain
   usage [--days n]           how often each skill and subagent was really used in Claude Code sessions here
-  prune [--from run]         find no-op, harmful and dead skills (runs an ablation run unless --from)  [--apply]
+  prune [--from run]         find no-op, harmful and dead skills (runs an ablation run unless --from)  [--apply] [--dry-run]
   restore <name>             bring back an archived skill or subagent
   improve <name>             propose a better version, test it, keep it only if it wins   [--rounds n] [--apply]
+                             [--candidate <file or folder>: test your own version instead of proposing one]
 
 Global: --root <dir> (default: current folder), --config <file>, --json
 `;
@@ -50,7 +52,7 @@ const opts = {
   subject: { type: 'string' }, case: { type: 'string' }, tag: { type: 'string' }, repeats: { type: 'string' }, agent: { type: 'string' },
   model: { type: 'string' }, ablation: { type: 'boolean' }, 'max-cost': { type: 'string' }, record: { type: 'boolean' }, label: { type: 'string' },
   keep: { type: 'boolean' }, baseline: { type: 'boolean' }, out: { type: 'string' }, days: { type: 'string' }, from: { type: 'string' },
-  apply: { type: 'boolean' }, rounds: { type: 'string' }, force: { type: 'boolean' },
+  apply: { type: 'boolean' }, rounds: { type: 'string' }, force: { type: 'boolean' }, 'dry-run': { type: 'boolean' }, candidate: { type: 'string' },
 } as const;
 
 function selectSuites(all: Suite[], v: { subject?: string; case?: string; tag?: string }): Suite[] {
@@ -77,6 +79,13 @@ function starterSuite(name: string, type: string, description: string): string {
       { id: 'task-1', type: 'task', prompt: 'TODO: a task where this skill should make the result better', checks: [{ type: 'regex', pattern: 'TODO: what a good answer contains' }] },
     ],
   }, null, 2) + '\n';
+}
+
+function dryRun(selected: Suite[], repeats: number, ablation: boolean, agent: string, model?: string): number {
+  const jobs = planJobs(selected, repeats, ablation);
+  const judged = jobs.filter((j) => (j.evalCase.checks ?? []).some((c) => c.type === 'judge')).length;
+  console.log(`would run ${jobs.length} agent run(s): ${selected.length} suite(s), ${selected.reduce((a, s) => a + s.cases.length, 0)} case(s), ${repeats} repeat(s)${ablation ? ', task cases also without their subject' : ''}, on ${agent}${model ? ` / ${model}` : ''}${judged ? `, plus ${judged} judge call(s)` : ''}. Nothing was run.`);
+  return 0;
 }
 
 async function main(): Promise<number> {
@@ -158,6 +167,7 @@ async function main(): Promise<number> {
     case 'run': {
       const selected = selectSuites(suites(), v);
       if (!selected.length) throw new Error(`no matching suites in ${cfg.evalsDir}/ (files named *.eval.json)`);
+      if (v['dry-run']) return dryRun(selected, num(v.repeats, 'repeats') ?? cfg.repeats, !!v.ablation, v.agent ?? cfg.agent, v.model ?? cfg.agents[v.agent ?? cfg.agent]?.model);
       const res = await runSuites({ root, cfg, suites: selected, agent: v.agent, model: v.model, repeats: num(v.repeats, 'repeats'), ablation: v.ablation, maxCostUsd: num(v['max-cost'], 'max-cost'), label: v.label, keepWorkspaces: v.keep, quiet: v.json });
       const run = loadRun(root, cfg, res.id);
       if (v.record) {
@@ -243,6 +253,7 @@ async function main(): Promise<number> {
     case 'prune': {
       const all = suites();
       let runId = v.from ? resolveRun(root, cfg, v.from) : undefined;
+      if (!runId && v['dry-run']) return dryRun(all.filter((s) => s.subject.type !== 'agent'), num(v.repeats, 'repeats') ?? cfg.repeats, true, cfg.agent, cfg.agents[cfg.agent]?.model);
       if (!runId) {
         console.log('measuring each skill and subagent with and without it (ablation run)…');
         const res = await runSuites({ root, cfg, suites: all.filter((s) => s.subject.type !== 'agent'), repeats: num(v.repeats, 'repeats'), ablation: true, maxCostUsd: num(v['max-cost'], 'max-cost'), label: 'prune', quiet: v.json });
@@ -283,7 +294,25 @@ async function main(): Promise<number> {
         current = loadRun(root, cfg, (await runSuites({ root, cfg, suites: [suite], repeats, label: `improve:${name}:current`, quiet: v.json })).id);
       }
       let best = { run: current, dir: null as string | null };
-      for (let round = 1; round <= rounds; round++) {
+      if (v.candidate) {
+        const from = resolve(v.candidate);
+        if (!existsSync(from)) throw new Error(`no candidate at ${v.candidate}`);
+        // A skill candidate may be the SKILL.md alone: test it inside a copy of the skill folder.
+        let dir = from;
+        if (subject.type === 'skill' && !statSync(from).isDirectory()) {
+          dir = join(root, cfg.dataDir, 'candidates', name, `${Date.now()}`, subject.path!.split('/').pop()!);
+          mkdirSync(dir, { recursive: true });
+          cpSync(join(root, subject.path!), dir, { recursive: true });
+          cpSync(from, join(dir, 'SKILL.md'));
+        }
+        console.log(`testing candidate ${v.candidate}…`);
+        const tried = loadRun(root, cfg, (await runSuites({ root, cfg, suites: [suite], repeats, overlay: { subject, from: dir }, label: `improve:${name}:candidate`, quiet: v.json })).id);
+        const d = decide(current, tried, suite, cfg.alpha);
+        console.log(`candidate: ${d.decision.toUpperCase()}: ${pct(d.all.before.rate)} → ${pct(d.all.after.rate)} (p=${d.all.p.toFixed(3)})${d.holdout ? `, holdout ${pct(d.holdout.before.rate)} → ${pct(d.holdout.after.rate)}` : ''}: ${d.reason}`);
+        console.log(`runs: current ${current.meta.id}, candidate ${tried.meta.id}`);
+        if (d.decision === 'accept') best = { run: tried, dir };
+      }
+      for (let round = 1; round <= (v.candidate ? 0 : rounds); round++) {
         const outDir = join(root, cfg.dataDir, 'candidates', name, `${Date.now()}`);
         console.log(`\nround ${round}: proposing a candidate…`);
         const cand = await proposeCandidate(root, cfg, subject, failureNotes(best.run.results, suite), outDir);
