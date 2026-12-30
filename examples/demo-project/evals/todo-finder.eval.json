@@ -1,0 +1,47 @@
+{
+  "subject": {
+    "type": "subagent",
+    "name": "todo-finder"
+  },
+  "cases": [
+    {
+      "id": "find-todos",
+      "type": "trigger",
+      "expect": "used",
+      "files": {
+        "src/app.py": "import sys\n\n# TODO: read the port from the config\nPORT = 8080\n\n\ndef main():\n    # FIXME: handle Ctrl+C\n    print(PORT)\n",
+        "src/util.py": "def slug(s):\n    # TODO: strip accents\n    return s.lower().replace(' ', '-')\n"
+      },
+      "prompt": "Have the todo-finder agent list every TODO and FIXME comment in this project."
+    },
+    {
+      "id": "explain-todo",
+      "type": "trigger",
+      "expect": "not_used",
+      "prompt": "What does a TODO comment usually mean in source code? One sentence."
+    },
+    {
+      "id": "todo-list-format",
+      "type": "task",
+      "files": {
+        "src/app.py": "import sys\n\n# TODO: read the port from the config\nPORT = 8080\n\n\ndef main():\n    # FIXME: handle Ctrl+C\n    print(PORT)\n",
+        "src/util.py": "def slug(s):\n    # TODO: strip accents\n    return s.lower().replace(' ', '-')\n"
+      },
+      "prompt": "List every TODO and FIXME comment in this project, one per line as path:line: text.",
+      "checks": [
+        {
+          "type": "regex",
+          "pattern": "src/app\\.py:3: ?(TODO: )?read the port from the config"
+        },
+        {
+          "type": "regex",
+          "pattern": "src/app\\.py:8: ?(FIXME: )?handle Ctrl\\+C"
+        },
+        {
+          "type": "regex",
+          "pattern": "src/util\\.py:2: ?(TODO: )?strip accents"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+node_modules/
+.evalkeeper/
+*.log
+.DS_Store

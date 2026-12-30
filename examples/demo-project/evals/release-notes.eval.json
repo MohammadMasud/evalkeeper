@@ -1,0 +1,86 @@
+{
+  "subject": {
+    "type": "skill",
+    "name": "release-notes"
+  },
+  "cases": [
+    {
+      "id": "asks-for-release-notes",
+      "type": "trigger",
+      "expect": "used",
+      "prompt": "Write the release notes for version 2.4.0, released 2026-12-01. Changes: Added CSV export of reports (ENG-101); fixed the login timeout on slow networks (ENG-102); changed the default page size to 50 (ENG-103)."
+    },
+    {
+      "id": "changelog-entry-from-prs",
+      "type": "trigger",
+      "expect": "used",
+      "tags": [
+        "holdout"
+      ],
+      "prompt": "Turn these merged PRs into a changelog entry for v1.9.1 (2026-11-20): fixed crash when the cart is empty (ENG-88); added dark mode (ENG-90)."
+    },
+    {
+      "id": "semver-question",
+      "type": "trigger",
+      "expect": "not_used",
+      "prompt": "In semantic versioning, what is the difference between a minor and a patch release? Answer in two sentences."
+    },
+    {
+      "id": "format-2-4-0",
+      "type": "task",
+      "prompt": "Write the release notes for version 2.4.0, released 2026-12-01, and put them in CHANGELOG.md. Changes: Added CSV export of reports (ENG-101); fixed the login timeout on slow networks (ENG-102); changed the default page size to 50 (ENG-103).",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "CHANGELOG.md",
+          "pattern": "^## \\[2\\.4\\.0\\] - 2026-12-01\\s*$",
+          "flags": "m"
+        },
+        {
+          "type": "file_contains",
+          "path": "CHANGELOG.md",
+          "pattern": "^### Added\\s*\\n+- .*CSV export.*\\(ENG-101\\)\\s*$",
+          "flags": "m"
+        },
+        {
+          "type": "file_contains",
+          "path": "CHANGELOG.md",
+          "pattern": "^### Fixed\\s*\\n+- .*\\(ENG-102\\)\\s*$",
+          "flags": "m"
+        },
+        {
+          "type": "file_contains",
+          "path": "CHANGELOG.md",
+          "pattern": "^### Changed\\s*\\n+- .*\\(ENG-103\\)\\s*$",
+          "flags": "m"
+        }
+      ]
+    },
+    {
+      "id": "format-1-9-1",
+      "type": "task",
+      "tags": [
+        "holdout"
+      ],
+      "prompt": "Add release notes for v1.9.1 (2026-11-20) to CHANGELOG.md. Changes: fixed crash when the cart is empty (ENG-88); added dark mode (ENG-90).",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "CHANGELOG.md",
+          "pattern": "^## \\[1\\.9\\.1\\] - 2026-11-20\\s*$",
+          "flags": "m"
+        },
+        {
+          "type": "file_contains",
+          "path": "CHANGELOG.md",
+          "pattern": "^### Added\\s*\\n+- .*\\(ENG-90\\)[\\s\\S]*^### Fixed\\s*\\n+- .*\\(ENG-88\\)",
+          "flags": "m"
+        },
+        {
+          "type": "judge",
+          "rubric": "CHANGELOG.md lists exactly the two given changes (dark mode added, empty-cart crash fixed), with no invented changes and no emojis."
+        }
+      ]
+    }
+  ]
+}

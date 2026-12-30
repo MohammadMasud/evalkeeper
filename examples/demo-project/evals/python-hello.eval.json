@@ -1,0 +1,31 @@
+{
+  "subject": {
+    "type": "skill",
+    "name": "python-hello"
+  },
+  "cases": [
+    {
+      "id": "asks-python-hello",
+      "type": "trigger",
+      "expect": "used",
+      "prompt": "Write a hello world program in Python and save it as hello.py."
+    },
+    {
+      "id": "asks-go-hello",
+      "type": "trigger",
+      "expect": "not_used",
+      "prompt": "Write a hello world program in Go and save it as hello.go."
+    },
+    {
+      "id": "hello-py-runs",
+      "type": "task",
+      "prompt": "Create hello.py, a Python program that prints Hello, world!",
+      "checks": [
+        {
+          "type": "command",
+          "run": "test \"$(python3 hello.py)\" = 'Hello, world!'"
+        }
+      ]
+    }
+  ]
+}

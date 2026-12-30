@@ -1,0 +1,27 @@
+{
+  "agent": "claude-code",
+  "agents": {
+    "claude-code": {
+      "adapter": "claude-code",
+      "model": "haiku"
+    },
+    "coding-agent": {
+      "adapter": "claude-code",
+      "model": "haiku"
+    },
+    "claude-code-sonnet": {
+      "adapter": "claude-code",
+      "model": "sonnet"
+    }
+  },
+  "judge": {
+    "agent": "claude-code",
+    "model": "haiku"
+  },
+  "improver": {
+    "agent": "claude-code",
+    "model": "sonnet"
+  },
+  "repeats": 3,
+  "concurrency": 3
+}

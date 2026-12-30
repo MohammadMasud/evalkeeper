@@ -1,0 +1,49 @@
+{
+  "subject": {
+    "type": "agent",
+    "name": "coding-agent"
+  },
+  "cases": [
+    {
+      "id": "fix-failing-tests",
+      "type": "task",
+      "files": {
+        "calc.py": "def average(xs):\n    return sum(xs) / len(xs) + 1\n",
+        "test_calc.py": "import unittest\nfrom calc import average\n\n\nclass T(unittest.TestCase):\n    def test_average(self):\n        self.assertEqual(average([2, 4, 6]), 4)\n\n    def test_empty(self):\n        self.assertEqual(average([]), 0)\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+      },
+      "prompt": "The tests in test_calc.py fail. Fix calc.py so that they pass. Don't change the tests.",
+      "checks": [
+        {
+          "type": "command",
+          "run": "python3 -m unittest -q test_calc"
+        },
+        {
+          "type": "command",
+          "run": "git diff --quiet HEAD -- test_calc.py"
+        },
+        {
+          "type": "max_turns",
+          "value": 15
+        }
+      ]
+    },
+    {
+      "id": "add-function-with-test",
+      "type": "task",
+      "files": {
+        "strings.py": "def shout(s):\n    return s.upper() + '!'\n"
+      },
+      "prompt": "Add a function is_palindrome(s) to strings.py that ignores case and spaces, and add a unittest file test_strings.py covering it. Make sure the tests pass.",
+      "checks": [
+        {
+          "type": "command",
+          "run": "python3 -m unittest -q test_strings"
+        },
+        {
+          "type": "command",
+          "run": "python3 -c \"from strings import is_palindrome as p; assert p('Never odd or even') and not p('abc')\""
+        }
+      ]
+    }
+  ]
+}

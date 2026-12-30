@@ -1,0 +1,169 @@
+{
+  "run": "20261229-220103-pw4w",
+  "savedAt": "2026-12-30T03:05:27.244Z",
+  "meta": {
+    "id": "20261229-220103-pw4w",
+    "startedAt": "2026-12-30T03:01:03.301Z",
+    "agent": "claude-code",
+    "adapter": "claude-code",
+    "model": "haiku",
+    "repeats": 3,
+    "gitSha": null,
+    "evalkeeperVersion": "0.1.0",
+    "agentVersion": "2.1.357 (Claude Code)",
+    "subjects": {
+      "python-hello": "d45a61df6766",
+      "release-notes": "e479df9cf178",
+      "todo-finder": "ae77bdc91f92"
+    },
+    "suites": {
+      "evals/python-hello.eval.json": "f4c562487c10",
+      "evals/release-notes.eval.json": "d676debabf82",
+      "evals/todo-finder.eval.json": "92c7bc313a90"
+    },
+    "ablation": true,
+    "label": "haiku, initial skills",
+    "finishedAt": "2026-12-30T03:02:51.464Z",
+    "partial": false
+  },
+  "cases": {
+    "evals/python-hello.eval.json::asks-python-hello": {
+      "passes": 3,
+      "trials": 3,
+      "subject": "python-hello"
+    },
+    "evals/python-hello.eval.json::asks-go-hello": {
+      "passes": 3,
+      "trials": 3,
+      "subject": "python-hello"
+    },
+    "evals/python-hello.eval.json::hello-py-runs": {
+      "passes": 3,
+      "trials": 3,
+      "subject": "python-hello"
+    },
+    "evals/release-notes.eval.json::asks-for-release-notes": {
+      "passes": 3,
+      "trials": 3,
+      "subject": "release-notes"
+    },
+    "evals/release-notes.eval.json::changelog-entry-from-prs": {
+      "passes": 3,
+      "trials": 3,
+      "subject": "release-notes"
+    },
+    "evals/release-notes.eval.json::semver-question": {
+      "passes": 3,
+      "trials": 3,
+      "subject": "release-notes"
+    },
+    "evals/release-notes.eval.json::format-2-4-0": {
+      "passes": 3,
+      "trials": 3,
+      "subject": "release-notes"
+    },
+    "evals/release-notes.eval.json::format-1-9-1": {
+      "passes": 3,
+      "trials": 3,
+      "subject": "release-notes"
+    },
+    "evals/todo-finder.eval.json::find-todos": {
+      "passes": 3,
+      "trials": 3,
+      "subject": "todo-finder"
+    },
+    "evals/todo-finder.eval.json::explain-todo": {
+      "passes": 3,
+      "trials": 3,
+      "subject": "todo-finder"
+    },
+    "evals/todo-finder.eval.json::todo-list-format": {
+      "passes": 3,
+      "trials": 3,
+      "subject": "todo-finder"
+    }
+  },
+  "summary": {
+    "id": "20261229-220103-pw4w",
+    "startedAt": "2026-12-30T03:01:03.301Z",
+    "model": "haiku",
+    "agent": "claude-code",
+    "gitSha": null,
+    "label": "haiku, initial skills",
+    "overall": {
+      "trials": 33,
+      "passes": 33,
+      "rate": 1,
+      "low": 0.8957265699643882,
+      "high": 1,
+      "costUsd": 0.13846078
+    },
+    "subjects": [
+      {
+        "subject": "python-hello",
+        "type": "skill",
+        "trials": 9,
+        "passes": 9,
+        "rate": 1,
+        "low": 0.7008472464490407,
+        "high": 1,
+        "trigger": {
+          "trials": 6,
+          "passes": 6
+        },
+        "task": {
+          "trials": 3,
+          "passes": 3
+        },
+        "costUsd": 0.02253379,
+        "avgTurns": 4,
+        "avgDurationSec": 5.6754444444444445
+      },
+      {
+        "subject": "release-notes",
+        "type": "skill",
+        "trials": 15,
+        "passes": 15,
+        "rate": 1,
+        "low": 0.7961107336956521,
+        "high": 1,
+        "trigger": {
+          "trials": 9,
+          "passes": 9
+        },
+        "task": {
+          "trials": 6,
+          "passes": 6
+        },
+        "costUsd": 0.042791329999999995,
+        "avgTurns": 4.266666666666667,
+        "avgDurationSec": 6.5322000000000005
+      },
+      {
+        "subject": "todo-finder",
+        "type": "subagent",
+        "trials": 9,
+        "passes": 9,
+        "rate": 1,
+        "low": 0.7008472464490407,
+        "high": 1,
+        "trigger": {
+          "trials": 6,
+          "passes": 6
+        },
+        "task": {
+          "trials": 3,
+          "passes": 3
+        },
+        "costUsd": 0.03938274,
+        "avgTurns": 2.3333333333333335,
+        "avgDurationSec": 6.038333333333333
+      }
+    ],
+    "hashes": {
+      "python-hello": "d45a61df6766",
+      "release-notes": "e479df9cf178",
+      "todo-finder": "ae77bdc91f92"
+    }
+  }
+}

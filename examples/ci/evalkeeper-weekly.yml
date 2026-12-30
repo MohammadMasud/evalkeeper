@@ -1,0 +1,43 @@
+# Weekly maintenance: record the trend, report pruning candidates, publish the HTML report.
+# It never changes skills itself; it opens a PR with the new history line for a person to merge.
+name: evalkeeper weekly
+on:
+  schedule: [{ cron: '0 6 * * 1' }]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  maintain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Get evalkeeper (runs from a clone: Node won't run TypeScript from node_modules)
+        run: |
+          git clone --depth 1 https://github.com/MohammadMasud/evalkeeper "$RUNNER_TEMP/evalkeeper"
+          echo "EK=node $RUNNER_TEMP/evalkeeper/src/cli.ts" >> "$GITHUB_ENV"
+      - name: Benchmark with ablation (one run serves the trend and pruning)
+        run: $EK run --ablation --record --label weekly --max-cost 25
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      - name: Pruning report
+        run: $EK prune --from latest | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: $EK report --out report.html
+      - uses: actions/upload-artifact@v4
+        with: { name: evalkeeper-report, path: report.html }
+      - name: Open a PR with the new history line
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git diff --quiet evals/history.jsonl && exit 0
+          branch="evalkeeper/weekly-$(date +%Y%m%d)"
+          git config user.name "evalkeeper" && git config user.email "evalkeeper@users.noreply.github.com"
+          git checkout -b "$branch" && git add evals/history.jsonl && git commit -m "evalkeeper: weekly benchmark"
+          git push origin "$branch"
+          gh pr create --title "evalkeeper: weekly benchmark" --body "Weekly benchmark recorded. See the job summary for the pruning report."
